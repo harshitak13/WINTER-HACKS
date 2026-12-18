@@ -1,0 +1,21 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "kb-dev"
+
+[default.build.parameters]
+use_container = true
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+region = "ap-south-1"
+capabilities = "CAPABILITY_IAM CAPABILITY_AUTO_EXPAND"
+resolve_s3 = true
+confirm_changeset = false
+# Replace the placeholders (or pass --parameter-overrides on the command line).
+# Always deploy your own copy with --stack-name kb-<yourname>; kb-prod is CI only.
+parameter_overrides = "Stage=dev BedrockModelId=REPLACE_WITH_BEDROCK_MODEL_ID SesFrom=REPLACE_WITH_VERIFIED_EMAIL FrontendUrl=http://localhost:5173 DemoMode=true"
+
+[default.validate.parameters]
+lint = true
