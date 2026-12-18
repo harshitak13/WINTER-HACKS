@@ -496,8 +496,8 @@
     {
       "id": "H1",
       "type": "heater",
-      "x": 10.75,
-      "y": 11.25,
+      "x": 13.5,
+      "y": 16.1,
       "kind": "electric",
       "kw": 2,
       "portable": true
@@ -505,8 +505,8 @@
     {
       "id": "H2",
       "type": "heater",
-      "x": 27.25,
-      "y": 17.75,
+      "x": 30,
+      "y": 22.6,
       "kind": "electric",
       "kw": 2,
       "portable": true
@@ -514,8 +514,8 @@
     {
       "id": "H3",
       "type": "heater",
-      "x": 21.75,
-      "y": 30.75,
+      "x": 19,
+      "y": 29.1,
       "kind": "electric",
       "kw": 2,
       "portable": true
@@ -523,8 +523,8 @@
     {
       "id": "H4",
       "type": "heater",
-      "x": 43.75,
-      "y": 24.25,
+      "x": 41,
+      "y": 22.6,
       "kind": "electric",
       "kw": 2,
       "portable": true
