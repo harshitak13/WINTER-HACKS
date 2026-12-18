@@ -214,6 +214,32 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/events/{e}/venue" }
 
+  ScoresFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/scores/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+      Events:
+        GetScores:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/scores" }
+
+  # Called by C's PlanSeating state machine: {eventId, hours} -> {ok, warnings}
+  ScoresComputeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/scores/
+      Handler: app.compute_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+
   # ===== B (guests, AI, voice) =====
   # Person B: add ONLY your resources below this line (GuestsFunction, RulesFunction,
   # ExplainFunction, VoiceFunction, …). Each zip function lists Layers: [!Ref CommonLayer].
@@ -240,3 +266,6 @@ Outputs:
     Value: !Sub "kb-data-${AWS::StackName}-${AWS::AccountId}"
   TableName:
     Value: !Ref DataTable
+  ScoresComputeFunctionArn:
+    Description: For C's PlanSeating state machine (Scores step)
+    Value: !GetAtt ScoresComputeFunction.Arn
