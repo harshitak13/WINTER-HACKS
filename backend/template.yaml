@@ -185,6 +185,35 @@ Resources:
             Auth:
               Authorizer: NONE
 
+  VenueFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/venue/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+      Events:
+        ListTemplates:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /venue-templates }
+        GetTemplate:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/venue-templates/{id}" }
+        CreateEvent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /events }
+        ListEvents:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /events }
+        GetEvent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}" }
+        SaveVenue:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/events/{e}/venue" }
+
   # ===== B (guests, AI, voice) =====
   # Person B: add ONLY your resources below this line (GuestsFunction, RulesFunction,
   # ExplainFunction, VoiceFunction, …). Each zip function lists Layers: [!Ref CommonLayer].

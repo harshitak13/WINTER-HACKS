@@ -1,0 +1,397 @@
+{
+  "name": "Shamiana Tent, Chhattarpur, New Delhi",
+  "type": "tent",
+  "location": {
+    "lat": 28.5062,
+    "lng": 77.182,
+    "city": "New Delhi"
+  },
+  "size": {
+    "w": 40,
+    "h": 30
+  },
+  "eventStart": "19:00",
+  "pheraMuhurat": "00:45",
+  "tables": [
+    {
+      "id": "T01",
+      "x": 7.0,
+      "y": 7.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T02",
+      "x": 13.5,
+      "y": 7.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": true,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T03",
+      "x": 20.0,
+      "y": 7.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": true,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T04",
+      "x": 26.5,
+      "y": 7.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T05",
+      "x": 33.0,
+      "y": 7.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": true
+    },
+    {
+      "id": "T06",
+      "x": 7.0,
+      "y": 11.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T07",
+      "x": 13.5,
+      "y": 11.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T08",
+      "x": 20.0,
+      "y": 11.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T09",
+      "x": 26.5,
+      "y": 11.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T10",
+      "x": 33.0,
+      "y": 11.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T11",
+      "x": 7.0,
+      "y": 15.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T12",
+      "x": 13.5,
+      "y": 15.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T13",
+      "x": 20.0,
+      "y": 15.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T14",
+      "x": 26.5,
+      "y": 15.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T15",
+      "x": 33.0,
+      "y": 15.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T16",
+      "x": 7.0,
+      "y": 19.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T17",
+      "x": 13.5,
+      "y": 19.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T18",
+      "x": 20.0,
+      "y": 19.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T19",
+      "x": 26.5,
+      "y": 19.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T20",
+      "x": 33.0,
+      "y": 19.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T21",
+      "x": 7.0,
+      "y": 23.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T22",
+      "x": 13.5,
+      "y": 23.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T23",
+      "x": 20.0,
+      "y": 23.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T24",
+      "x": 26.5,
+      "y": 23.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T25",
+      "x": 13.5,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": true,
+      "singles": false
+    }
+  ],
+  "features": [
+    {
+      "id": "G1",
+      "type": "gate",
+      "x": 0,
+      "y": 15,
+      "open": true,
+      "label": "Main gate (west)"
+    },
+    {
+      "id": "G2",
+      "type": "gate",
+      "x": 40,
+      "y": 24,
+      "open": false,
+      "label": "Service gate (east)"
+    },
+    {
+      "id": "STG",
+      "type": "stage",
+      "x": 14,
+      "y": 0.5,
+      "w": 12,
+      "h": 3.5,
+      "label": "Stage"
+    },
+    {
+      "id": "DF",
+      "type": "dance_floor",
+      "x": 29,
+      "y": 1,
+      "w": 9,
+      "h": 4,
+      "label": "Dance floor"
+    },
+    {
+      "id": "DJ1",
+      "type": "dj_speaker",
+      "x": 38.5,
+      "y": 2,
+      "db": 102,
+      "label": "DJ"
+    },
+    {
+      "id": "BUF",
+      "type": "buffet",
+      "x": 1,
+      "y": 25,
+      "w": 10,
+      "h": 4,
+      "counters": [
+        "main",
+        "jain",
+        "kids"
+      ],
+      "label": "Buffet"
+    },
+    {
+      "id": "MND",
+      "type": "mandap",
+      "x": 31,
+      "y": 22,
+      "w": 7,
+      "h": 7,
+      "label": "Mandap"
+    },
+    {
+      "id": "H1",
+      "type": "heater",
+      "x": 11,
+      "y": 11,
+      "kind": "electric",
+      "kw": 2,
+      "portable": true
+    },
+    {
+      "id": "H2",
+      "type": "heater",
+      "x": 27,
+      "y": 11,
+      "kind": "electric",
+      "kw": 2,
+      "portable": true
+    },
+    {
+      "id": "H3",
+      "type": "heater",
+      "x": 19,
+      "y": 17.5,
+      "kind": "gas",
+      "kw": 4,
+      "portable": true,
+      "label": "Gas heater H3"
+    },
+    {
+      "id": "WC1",
+      "type": "washroom",
+      "x": 2,
+      "y": 2,
+      "label": "Washroom"
+    },
+    {
+      "id": "R1",
+      "type": "ramp",
+      "x": 1.5,
+      "y": 17,
+      "label": "Ramp"
+    },
+    {
+      "id": "P1",
+      "type": "pillar",
+      "x": 20,
+      "y": 10.5,
+      "r": 0.3
+    },
+    {
+      "id": "P2",
+      "type": "pillar",
+      "x": 20,
+      "y": 23.5,
+      "r": 0.3
+    },
+    {
+      "id": "K1",
+      "type": "entrance_kiosk",
+      "x": 2.5,
+      "y": 12.5,
+      "label": "Dadi kiosk"
+    }
+  ]
+}
