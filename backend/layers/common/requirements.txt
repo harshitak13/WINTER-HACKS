@@ -1,0 +1,1 @@
+# Intentionally empty: boto3 comes with the Lambda runtime.

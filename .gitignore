@@ -1,0 +1,17 @@
+# Secrets
+.env*
+!.env.example
+
+# Build output
+.aws-sam/
+node_modules/
+dist/
+samconfig.local.toml
+
+# Python
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# OS
+.DS_Store

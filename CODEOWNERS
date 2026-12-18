@@ -1,0 +1,85 @@
+# Shaadi Sorted code owners (contract Section 4).
+# Replace @person-a … @person-d with real GitHub handles.
+# GitHub uses the LAST matching line, so broad folders come first.
+
+# Default for the whole frontend: Person D (UI shell). Specific files below override it.
+/frontend/                                  @person-d
+
+# Person A: venue, weather, rides, AWS base + deployment
+/.github/                                   @person-a
+/.gitignore                                 @person-a
+/CODEOWNERS                                 @person-a
+/amplify.yml                                @person-a
+/docs/handoff/                              @person-a
+/docs/api.md                                @person-a
+/data/venues/                               @person-a
+/backend/template.yaml                      @person-a
+/backend/samconfig.toml                     @person-a
+/backend/requirements-dev.txt               @person-a
+/backend/layers/common/requirements.txt     @person-a
+/backend/layers/common/kb/__init__.py       @person-a
+/backend/layers/common/kb/models.py         @person-a
+/backend/layers/common/kb/db.py             @person-a
+/backend/layers/common/kb/http.py           @person-a
+/backend/layers/common/kb/clients.py        @person-a
+/backend/layers/common/kb/geometry.py       @person-a
+/backend/layers/common/kb/weather.py        @person-a
+/backend/layers/common/kb/scoring.py        @person-a
+/backend/functions/health/                  @person-a
+/backend/functions/venue/                   @person-a
+/backend/functions/scores/                  @person-a
+/backend/functions/rides/                   @person-a
+/frontend/src/types.ts                      @person-a
+/frontend/src/api/venue.ts                  @person-a
+/frontend/src/mocks/venue.ts                @person-a
+/frontend/src/components/floorplan/FloorPlanCanvas.tsx  @person-a
+/frontend/src/components/floorplan/HeatLayer.tsx        @person-a
+/frontend/src/components/floorplan/SmokePlume.tsx       @person-a
+/frontend/src/components/floorplan/TimeSlider.tsx       @person-a
+/frontend/src/components/floorplan/MiniMap.tsx          @person-a
+/frontend/src/pages/Events.tsx              @person-a
+/frontend/src/pages/VenueEditor.tsx         @person-a
+/frontend/src/pages/Rides.tsx               @person-a
+
+# Person B: guests, Bedrock AI, Dadi voice
+/README.md                                  @person-b
+/data/generate_guests.py                    @person-b
+/data/sample_event.json                     @person-b
+/backend/layers/common/kb/bedrock.py        @person-b
+/backend/functions/guests/                  @person-b
+/backend/functions/rules/                   @person-b
+/backend/functions/explain/                 @person-b
+/backend/functions/voice/                   @person-b
+/backend/prompts/                           @person-b
+/frontend/src/api/guests.ts                 @person-b
+/frontend/src/api/rules.ts                  @person-b
+/frontend/src/api/voice.ts                  @person-b
+/frontend/src/mocks/guests.ts               @person-b
+/frontend/src/components/RulesChat.tsx      @person-b
+/frontend/src/components/WhySeatPanel.tsx   @person-b
+/frontend/src/pages/Guests.tsx              @person-b
+/frontend/src/pages/Kiosk.tsx               @person-b
+
+# Person C: solver, planning, fixes, standby
+/docs/architecture.png                      @person-c
+/backend/layers/common/kb/seating/          @person-c
+/backend/functions/solver/                  @person-c
+/backend/functions/plan_api/                @person-c
+/backend/functions/fixes_api/               @person-c
+/backend/statemachines/plan_seating.asl.json  @person-c
+/backend/statemachines/replan.asl.json      @person-c
+/frontend/src/api/plan.ts                   @person-c
+/frontend/src/api/alerts.ts                 @person-c
+/frontend/src/mocks/plan.ts                 @person-c
+/frontend/src/components/floorplan/GuestLayer.tsx      @person-c
+/frontend/src/components/floorplan/MovedHighlight.tsx  @person-c
+/frontend/src/pages/Plan.tsx                @person-c
+
+# Person D: UI shell, guest page, live night
+/backend/layers/common/kb/notify.py         @person-d
+/backend/layers/common/kb/feedback.py       @person-d
+/backend/functions/guest_page/              @person-d
+/backend/functions/checkin/                 @person-d
+/backend/functions/holds/                   @person-d
+/backend/functions/feedback/                @person-d
+/backend/statemachines/seat_hold.asl.json   @person-d

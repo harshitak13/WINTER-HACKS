@@ -1,0 +1,213 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Shaadi Sorted (kb) - 400 guests. Zero drama.
+
+# Owner: Person A. B, C and D add resources ONLY inside their marked section below.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+  BedrockModelId:
+    Type: String
+    Default: "SET_FROM_BEDROCK_CONSOLE"
+    Description: Bedrock model or inference-profile ID from the Bedrock console (ap-south-1)
+  SesFrom:
+    Type: String
+    Default: "noreply@example.com"
+    Description: Verified SES sender email
+  FrontendUrl:
+    Type: String
+    Default: "http://localhost:5173"
+    Description: Amplify URL (no trailing slash), or http://localhost:5173
+  DemoMode:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    Timeout: 30
+    MemorySize: 512
+    # No Layers here: C's solver is a container image. Every zip function lists
+    # Layers: [!Ref CommonLayer] itself.
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref DataTable
+        # Same !Sub string as the bucket name (NOT !Ref DataBucket) to avoid a
+        # circular dependency with B's S3-triggered voice function.
+        BUCKET_NAME: !Sub "kb-data-${AWS::StackName}-${AWS::AccountId}"
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        SES_FROM: !Ref SesFrom
+        FRONTEND_URL: !Ref FrontendUrl
+        DEMO_MODE: !Ref DemoMode
+        PLACE_INDEX: !Ref PlaceIndex
+        EVENT_BUS: default
+        STAGE: !Ref Stage
+
+Resources:
+  # =====================================================================
+  # ===== A (base: layer, API, auth, data, location, A's functions) =====
+  # =====================================================================
+  CommonLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: !Sub "${AWS::StackName}-common"
+      Description: Shared kb package (db, http, models, geometry, weather, scoring, …)
+      ContentUri: layers/common/
+      CompatibleRuntimes: [python3.12]
+      CompatibleArchitectures: [arm64, x86_64]
+      RetentionPolicy: Delete
+    Metadata:
+      BuildMethod: python3.12
+      BuildArchitecture: arm64
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: false
+          RequireNumbers: false
+          RequireSymbols: false
+          RequireUppercase: false
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "${AWS::StackName}-web"
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        # Lets the team get an ID token from the CLI for curl tests (aws cognito-idp initiate-auth).
+        - ALLOW_USER_PASSWORD_AUTH
+      PreventUserExistenceErrors: ENABLED
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendUrl
+          - "http://localhost:5173"
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        MaxAge: 600
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience:
+                - !Ref UserPoolClient
+        DefaultAuthorizer: CognitoJwt
+
+  DataTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+        - { AttributeName: GSI1PK, AttributeType: S }
+        - { AttributeName: GSI1SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - { AttributeName: GSI1PK, KeyType: HASH }
+            - { AttributeName: GSI1SK, KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "kb-data-${AWS::StackName}-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT, GET]
+            AllowedOrigins:
+              - !Ref FrontendUrl
+              - "http://localhost:5173"
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireVoice
+            Status: Enabled
+            Prefix: voice/
+            ExpirationInDays: 3
+
+  PlaceIndex:
+    Type: AWS::Location::PlaceIndex
+    Properties:
+      IndexName: !Sub "${AWS::StackName}-places"
+      DataSource: Here
+      PricingPlan: RequestBasedUsage
+
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/health/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /health
+            Auth:
+              Authorizer: NONE
+
+  # ===== B (guests, AI, voice) =====
+  # Person B: add ONLY your resources below this line (GuestsFunction, RulesFunction,
+  # ExplainFunction, VoiceFunction, …). Each zip function lists Layers: [!Ref CommonLayer].
+
+  # ===== C (solver, planning) =====
+  # Person C: add ONLY your resources below this line (SolverFunction container,
+  # PlanApiFunction, FixesApiFunction, PlanSeatingStateMachine, ReplanStateMachine, …).
+
+  # ===== D (live night) =====
+  # Person D: add ONLY your resources below this line (GuestPageFunction, CheckinFunction,
+  # HoldsFunction, FeedbackFunction, AlertsFunction, SeatHoldStateMachine, …).
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API base URL (VITE_API_URL)
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  UserPoolId:
+    Description: Cognito user pool id (VITE_USER_POOL_ID)
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Description: Cognito app client id (VITE_USER_POOL_CLIENT_ID)
+    Value: !Ref UserPoolClient
+  BucketName:
+    Value: !Sub "kb-data-${AWS::StackName}-${AWS::AccountId}"
+  TableName:
+    Value: !Ref DataTable
