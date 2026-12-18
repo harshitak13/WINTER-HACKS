@@ -244,6 +244,143 @@ Resources:
   # Person B: add ONLY your resources below this line (GuestsFunction, RulesFunction,
   # ExplainFunction, VoiceFunction, …). Each zip function lists Layers: [!Ref CommonLayer].
 
+  GuestsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/guests/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: "*"
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/guests" }
+        Bulk:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/guests:bulk" }
+        Clean:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/guests:clean" }
+        LoadSample:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/guests:load-sample" }
+        Patch:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: PATCH, Path: "/events/{e}/guests/{g}" }
+        Delete:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: DELETE, Path: "/events/{e}/guests/{g}" }
+
+  RulesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rules/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: "*"
+      Events:
+        Parse:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/rules:parse" }
+        GetRules:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/rules" }
+        PutRules:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/events/{e}/rules" }
+
+  # Called by C's state machines: {eventId, planVersion, guestIds} -> {ok, count}
+  ExplainFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/explain/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: "*"
+
+  VoiceApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/voice/
+      Handler: api.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 29
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        # Same !Sub string as the bucket name (not !Ref DataBucket): the bucket points at
+        # VoiceProcessFunction, so a !Ref here would be a circular dependency.
+        - S3CrudPolicy:
+            BucketName: !Sub "kb-data-${AWS::StackName}-${AWS::AccountId}"
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+      Events:
+        StartVoice:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/voice", Auth: { Authorizer: NONE } }
+        GetVoice:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/voice/{id}", Auth: { Authorizer: NONE } }
+        ChooseVoice:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/voice/{id}/choose", Auth: { Authorizer: NONE } }
+
+  VoiceProcessFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/voice/
+      Handler: process.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 90
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        # Same !Sub string as the bucket name (not !Ref DataBucket): the bucket points at
+        # VoiceProcessFunction, so a !Ref here would be a circular dependency.
+        - S3CrudPolicy:
+            BucketName: !Sub "kb-data-${AWS::StackName}-${AWS::AccountId}"
+        - Statement:
+            - Effect: Allow
+              Action:
+                - transcribe:StartTranscriptionJob
+                - transcribe:GetTranscriptionJob
+                - polly:SynthesizeSpeech
+                - bedrock:InvokeModel
+              Resource: "*"
+      Events:
+        Recording:
+          Type: S3
+          Properties:
+            Bucket: !Ref DataBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - { Name: prefix, Value: voice/in/ }
+
   # ===== C (solver, planning) =====
   # Person C: add ONLY your resources below this line (SolverFunction container,
   # PlanApiFunction, FixesApiFunction, PlanSeatingStateMachine, ReplanStateMachine, …).
@@ -269,3 +406,7 @@ Outputs:
   ScoresComputeFunctionArn:
     Description: For C's PlanSeating state machine (Scores step)
     Value: !GetAtt ScoresComputeFunction.Arn
+  # B
+  ExplainFunctionArn:
+    Description: For C's PlanSeating and Replan state machines (Explain step)
+    Value: !GetAtt ExplainFunction.Arn
