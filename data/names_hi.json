@@ -1,0 +1,44 @@
+{
+  "Sharma": "शर्मा", "Verma": "वर्मा", "Agarwal": "अग्रवाल", "Gupta": "गुप्ता", "Jain": "जैन",
+  "Mathur": "माथुर", "Saxena": "सक्सेना", "Rathore": "राठौड़", "Shekhawat": "शेखावत", "Khandelwal": "खंडेलवाल",
+  "Joshi": "जोशी", "Mehta": "मेहता", "Kapoor": "कपूर", "Malhotra": "मल्होत्रा", "Iyer": "अय्यर",
+  "Reddy": "रेड्डी", "Rao": "राव", "Das": "दास", "Banerjee": "बनर्जी", "Singh": "सिंह",
+  "Kulkarni": "कुलकर्णी", "Devi": "देवी",
+
+  "Dadi": "दादी", "Nani": "नानी", "Bunty": "बंटी", "mama": "मामा", "Pappu": "पप्पू", "chacha": "चाचा",
+  "ji": "जी", "Baby": "बेबी", "Mrs": "श्रीमती",
+
+  "Kamla": "कमला", "Shanti": "शांति", "Sunita": "सुनीता", "Rohit": "रोहित", "Anaya": "अनाया", "Mukesh": "मुकेश",
+  "Rajesh": "राजेश", "Pramod": "प्रमोद", "Lakshmi": "लक्ष्मी", "Mahesh": "महेश", "Omprakash": "ओमप्रकाश",
+  "Harish": "हरीश", "Rakesh": "राकेश", "Meena": "मीना", "Ramnath": "रामनाथ", "Savitri": "सावित्री",
+
+  "Pushpa": "पुष्पा", "Saroj": "सरोज", "Urmila": "उर्मिला", "Vimla": "विमला", "Sharda": "शारदा", "Gayatri": "गायत्री",
+  "Kusum": "कुसुम", "Nirmala": "निर्मला", "Sushila": "सुशीला", "Leela": "लीला", "Indira": "इंदिरा", "Parvati": "पार्वती",
+  "Ramesh": "रमेश", "Suresh": "सुरेश", "Gopal": "गोपाल", "Kailash": "कैलाश", "Jagdish": "जगदीश", "Brijmohan": "बृजमोहन",
+  "Madan": "मदन", "Shyam": "श्याम", "Hariram": "हरिराम", "Devendra": "देवेंद्र", "Radheshyam": "राधेश्याम", "Govind": "गोविंद",
+
+  "Anita": "अनीता", "Rekha": "रेखा", "Seema": "सीमा", "Kavita": "कविता", "Manju": "मंजू", "Sangeeta": "संगीता",
+  "Geeta": "गीता", "Renu": "रेणु", "Neelam": "नीलम", "Poonam": "पूनम", "Alka": "अलका", "Vandana": "वंदना",
+  "Archana": "अर्चना", "Shobha": "शोभा", "Madhu": "मधु",
+  "Sanjay": "संजय", "Vijay": "विजय", "Anil": "अनिल", "Sunil": "सुनील", "Ashok": "अशोक", "Manoj": "मनोज",
+  "Vinod": "विनोद", "Pankaj": "पंकज", "Deepak": "दीपक", "Naresh": "नरेश", "Dinesh": "दिनेश", "Ajay": "अजय",
+  "Rajeev": "राजीव", "Sandeep": "संदीप", "Alok": "आलोक",
+
+  "Neha": "नेहा", "Pooja": "पूजा", "Priyanka": "प्रियंका", "Shreya": "श्रेया", "Ankita": "अंकिता", "Ritu": "ऋतु",
+  "Swati": "स्वाति", "Nidhi": "निधि", "Megha": "मेघा", "Divya": "दिव्या", "Ishita": "इशिता", "Kritika": "कृतिका",
+  "Aditi": "अदिति", "Tanvi": "तन्वी", "Sakshi": "साक्षी", "Sneha": "स्नेहा", "Simran": "सिमरन", "Ayesha": "आयशा",
+  "Arjun": "अर्जुन", "Rahul": "राहुल", "Amit": "अमित", "Vikram": "विक्रम", "Karan": "करण", "Nikhil": "निखिल",
+  "Varun": "वरुण", "Siddharth": "सिद्धार्थ", "Gaurav": "गौरव", "Ankur": "अंकुर", "Akash": "आकाश", "Harsh": "हर्ष",
+  "Kunal": "कुणाल", "Manish": "मनीष", "Yash": "यश", "Mohit": "मोहित", "Imran": "इमरान", "Abhishek": "अभिषेक",
+
+  "Anvi": "अन्वी", "Kiara": "कियारा", "Myra": "मायरा", "Diya": "दिया", "Siya": "सिया", "Avni": "अवनि",
+  "Pari": "परी", "Riya": "रिया", "Navya": "नव्या", "Ira": "इरा",
+  "Aarav": "आरव", "Vivaan": "विवान", "Reyansh": "रेयांश", "Kabir": "कबीर", "Atharv": "अथर्व", "Ishaan": "ईशान",
+  "Vihaan": "विहान", "Dhruv": "ध्रुव", "Krish": "कृष", "Ayaan": "अयान",
+
+  "Meenakshi": "मीनाक्षी", "Revathi": "रेवती", "Padma": "पद्मा", "Kavya": "काव्या",
+  "Venkatesh": "वेंकटेश", "Srinivas": "श्रीनिवास", "Karthik": "कार्तिक", "Raghav": "राघव",
+  "Mousumi": "मौसमी", "Sharmila": "शर्मिला", "Ananya": "अनन्या",
+  "Subhash": "सुभाष", "Debashish": "देबाशीष", "Sourav": "सौरव",
+  "Sameer": "समीर", "Farhan": "फ़रहान", "Tara": "तारा"
+}
