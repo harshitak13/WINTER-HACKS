@@ -1,0 +1,603 @@
+{
+  "name": "Rambagh Lawns, Jaipur",
+  "type": "open_lawn",
+  "location": {
+    "lat": 26.9124,
+    "lng": 75.7873,
+    "city": "Jaipur"
+  },
+  "size": {
+    "w": 60,
+    "h": 40
+  },
+  "eventStart": "19:00",
+  "pheraMuhurat": "01:30",
+  "tables": [
+    {
+      "id": "T01",
+      "x": 8.0,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T02",
+      "x": 13.5,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T03",
+      "x": 19.0,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T04",
+      "x": 24.5,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": true,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T05",
+      "x": 30.0,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": true,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T06",
+      "x": 35.5,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T07",
+      "x": 41.0,
+      "y": 8.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": true
+    },
+    {
+      "id": "T08",
+      "x": 8.0,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T09",
+      "x": 13.5,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T10",
+      "x": 19.0,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T11",
+      "x": 24.5,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T12",
+      "x": 30.0,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T13",
+      "x": 35.5,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T14",
+      "x": 41.0,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T15",
+      "x": 46.5,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T16",
+      "x": 52.0,
+      "y": 14.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T17",
+      "x": 8.0,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T18",
+      "x": 13.5,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T19",
+      "x": 19.0,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T20",
+      "x": 24.5,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T21",
+      "x": 30.0,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T22",
+      "x": 35.5,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T23",
+      "x": 41.0,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T24",
+      "x": 46.5,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T25",
+      "x": 52.0,
+      "y": 21.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T26",
+      "x": 8.0,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T27",
+      "x": 13.5,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T28",
+      "x": 19.0,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T29",
+      "x": 24.5,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T30",
+      "x": 30.0,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T31",
+      "x": 35.5,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T32",
+      "x": 41.0,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T33",
+      "x": 46.5,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T34",
+      "x": 52.0,
+      "y": 27.5,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T35",
+      "x": 13.5,
+      "y": 34.0,
+      "seats": 10,
+      "wheelchairSlots": 1,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T36",
+      "x": 19.0,
+      "y": 34.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": true,
+      "singles": false
+    },
+    {
+      "id": "T37",
+      "x": 24.5,
+      "y": 34.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T38",
+      "x": 30.0,
+      "y": 34.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T39",
+      "x": 35.5,
+      "y": 34.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": false,
+      "singles": false
+    },
+    {
+      "id": "T40",
+      "x": 41.0,
+      "y": 34.0,
+      "seats": 10,
+      "wheelchairSlots": 0,
+      "locked": false,
+      "buffer": true,
+      "singles": false
+    }
+  ],
+  "features": [
+    {
+      "id": "G1",
+      "type": "gate",
+      "x": 0,
+      "y": 21,
+      "open": true,
+      "label": "Main gate (west)"
+    },
+    {
+      "id": "G2",
+      "type": "gate",
+      "x": 30,
+      "y": 40,
+      "open": true,
+      "label": "South gate"
+    },
+    {
+      "id": "OS1",
+      "type": "open_side",
+      "from": [
+        60,
+        0
+      ],
+      "to": [
+        60,
+        40
+      ],
+      "label": "East side (open)"
+    },
+    {
+      "id": "STG",
+      "type": "stage",
+      "x": 24,
+      "y": 0.5,
+      "w": 12,
+      "h": 4,
+      "label": "Stage"
+    },
+    {
+      "id": "MND",
+      "type": "mandap",
+      "x": 46,
+      "y": 30,
+      "w": 8,
+      "h": 8,
+      "label": "Mandap"
+    },
+    {
+      "id": "DF",
+      "type": "dance_floor",
+      "x": 44,
+      "y": 3,
+      "w": 10,
+      "h": 4.5,
+      "label": "Dance floor"
+    },
+    {
+      "id": "DJ1",
+      "type": "dj_speaker",
+      "x": 56,
+      "y": 4,
+      "db": 105,
+      "label": "DJ"
+    },
+    {
+      "id": "BUF",
+      "type": "buffet",
+      "x": 1,
+      "y": 33,
+      "w": 10,
+      "h": 5,
+      "counters": [
+        "main",
+        "jain",
+        "kids"
+      ],
+      "label": "Buffet"
+    },
+    {
+      "id": "H1",
+      "type": "heater",
+      "x": 10.75,
+      "y": 11.25,
+      "kind": "electric",
+      "kw": 2,
+      "portable": true
+    },
+    {
+      "id": "H2",
+      "type": "heater",
+      "x": 27.25,
+      "y": 17.75,
+      "kind": "electric",
+      "kw": 2,
+      "portable": true
+    },
+    {
+      "id": "H3",
+      "type": "heater",
+      "x": 21.75,
+      "y": 30.75,
+      "kind": "electric",
+      "kw": 2,
+      "portable": true
+    },
+    {
+      "id": "H4",
+      "type": "heater",
+      "x": 43.75,
+      "y": 24.25,
+      "kind": "electric",
+      "kw": 2,
+      "portable": true
+    },
+    {
+      "id": "A1",
+      "type": "angithi",
+      "x": 4.5,
+      "y": 11,
+      "kind": "coal"
+    },
+    {
+      "id": "A2",
+      "type": "angithi",
+      "x": 37.5,
+      "y": 32,
+      "kind": "coal"
+    },
+    {
+      "id": "BF1",
+      "type": "bonfire",
+      "x": 56.5,
+      "y": 17.5,
+      "label": "Bonfire"
+    },
+    {
+      "id": "WC1",
+      "type": "washroom",
+      "x": 2,
+      "y": 3,
+      "label": "Washroom (north-west)"
+    },
+    {
+      "id": "WC2",
+      "type": "washroom",
+      "x": 57,
+      "y": 26,
+      "label": "Washroom (east)"
+    },
+    {
+      "id": "R1",
+      "type": "ramp",
+      "x": 1.5,
+      "y": 23.5,
+      "label": "Ramp"
+    },
+    {
+      "id": "P1",
+      "type": "pillar",
+      "x": 16.25,
+      "y": 17.75,
+      "r": 0.4
+    },
+    {
+      "id": "P2",
+      "type": "pillar",
+      "x": 38.25,
+      "y": 17.75,
+      "r": 0.4
+    },
+    {
+      "id": "P3",
+      "type": "pillar",
+      "x": 27.25,
+      "y": 30.75,
+      "r": 0.4
+    },
+    {
+      "id": "K1",
+      "type": "entrance_kiosk",
+      "x": 2.5,
+      "y": 18.5,
+      "label": "Dadi kiosk"
+    }
+  ]
+}
