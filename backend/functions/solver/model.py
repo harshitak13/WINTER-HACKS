@@ -9,9 +9,9 @@ from ortools.sat.python import cp_model
 
 from kb.geometry import dist
 from kb.scoring import kids_unsafe_tables
-from solver.units import Unit
+from solver.units import NEIGHBOUR_M, Unit
 
-NEIGHBOUR_M = 6.0
+MIN_SINGLES = 4         # fewer than this is not a singles table
 MAX_EXTRA_CHAIR_SHARE = 0.2     # never squeeze more than 2 extra chairs in at a 10-seat table
 
 
@@ -51,6 +51,8 @@ def seat_shortage(event: dict, guests: int, singles: int) -> int:
     """How many guests do not fit on the normal chairs (backup tables are never counted)."""
     tables = [t for t in event["venue"]["tables"] if not t.get("buffer")]
     normal = sum(t["seats"] for t in tables if not t.get("singles"))
+    if singles < MIN_SINGLES:
+        singles = 0
     single_seats = sum(t["seats"] for t in tables if t.get("singles"))
     return max(0, guests - normal - min(single_seats, singles))
 
@@ -77,6 +79,7 @@ def build_model(event: dict, units: list[Unit], rules: list[dict], scores_by_hou
             held[t].add(unit_of[g].id)
     pinned_tables_used = set(pins.values())
     unsafe = set(kids_unsafe_tables(venue))
+    open_singles = sum(u.singles for u in units) >= MIN_SINGLES
 
     # ---- variables: only for allowed (unit, table) pairs ----
     x = {}
@@ -87,7 +90,7 @@ def build_model(event: dict, units: list[Unit], rules: list[dict], scores_by_hou
                 ok = tid == pins[u.id]
             elif t.get("buffer"):
                 ok = False                                              # (2) backup tables stay empty
-            elif t.get("singles") and not u.singles:
+            elif t.get("singles") and not (u.singles and open_singles):
                 ok = False
             elif u.kids and tid in unsafe:
                 ok = False                                              # (6) kids away from flames
