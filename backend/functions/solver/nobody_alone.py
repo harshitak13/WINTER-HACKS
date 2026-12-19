@@ -1,7 +1,7 @@
 """Nobody alone (Person C).
 
 A small unit (1-2 people) is fine at a table with at least 2 people it knows from other
-families, or at least 1 person it has something in common with. Bigger families are their
+families, or at least 1 person it has something in common with (or more of its own family). Bigger families are their
 own company.
 """
 from __future__ import annotations
@@ -21,6 +21,10 @@ def needs_company(u: Unit) -> bool:
     return u.size <= SMALL
 
 
+def _is_company(u: Unit, o: Unit) -> bool:
+    return bool(u.families & o.families) or shares_trait(u, o)
+
+
 def add_nobody_alone(model, v: Vars) -> list:
     """Adds the constraints; returns the objective terms as (weight, var)."""
     terms = []
@@ -29,7 +33,7 @@ def add_nobody_alone(model, v: Vars) -> list:
             continue
         others = [o for o in v.units if o is not u]
         known = {o.id: n for o in others if (n := known_people(u, o))}
-        trait = [o.id for o in others if shares_trait(u, o)]
+        trait = [o.id for o in others if _is_company(u, o)]
         alone = model.NewBoolVar(f"alone_{u.id}")
         v.alone[u.id] = alone
         terms.append((-W_ALONE * u.size, alone))
@@ -60,7 +64,7 @@ def alone_units(assign: dict[str, str], units: list[Unit]) -> list[Unit]:
     out = []
     for u in filter(needs_company, units):
         mates = [o for o in at[assign.get(u.guestIds[0])] if o is not u]
-        if sum(known_people(u, o) for o in mates) < KNOWN_NEEDED and not any(shares_trait(u, o) for o in mates):
+        if sum(known_people(u, o) for o in mates) < KNOWN_NEEDED and not any(_is_company(u, o) for o in mates):
             out.append(u)
     return out
 

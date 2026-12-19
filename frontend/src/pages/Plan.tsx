@@ -80,7 +80,7 @@ function Metrics({ plan, baseline, feuds }: { plan: SeatingPlan; baseline: numbe
           {m.knowsNobody}
         </Metric>
         <Metric icon="🔥" label="Elders & infants in the warmest seats">{Math.round(m.warmSeatsToPriorityPct)}%</Metric>
-        <Metric icon="⚔️" label="Feuds at separate tables" good={feuds > 0 && m.feudsSeparated >= feuds}>
+        <Metric icon="⚔️" label="Feuds apart and out of sight" good={feuds > 0 && m.feudsSeparated >= feuds}>
           {m.feudsSeparated}{feuds > 0 && ` / ${feuds}`}
         </Metric>
         <Metric icon="⏱️" label="Solved in">{Math.round(m.solveSeconds)} s</Metric>

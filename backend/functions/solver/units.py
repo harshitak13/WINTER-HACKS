@@ -4,7 +4,8 @@ A unit is normally one family. It is split when
 * it is bigger than a table, or has more wheelchair users than a table has spaces
   (the pieces share `same_family_group`, which keeps them at neighbouring tables);
 * a hard "apart" rule names two of its own members (the second one sits elsewhere);
-* its members are pinned to different tables (e.g. after a seat swap).
+* its members are pinned to different tables (e.g. after a seat swap);
+* late relatives join a family that is already seated and cannot move.
 """
 from __future__ import annotations
 
@@ -13,8 +14,10 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import combinations
 
+from kb.geometry import dist
 from kb.models import leaving_to_hour
 
+NEIGHBOUR_M = 6.0       # "the next table"
 HOME_CITY = "jaipur"
 NO_WORK = {"", "student", "retired", "homemaker", "none"}
 
@@ -170,14 +173,44 @@ def _split(families: list[list[dict]], table_size: int, wheel_slots: int) -> lis
     return pieces
 
 
+def _as_seated(families: list[list[dict]], gid: str, seated: dict[str, str], pinned: dict[str, str],
+               spot: dict[str, tuple], table_size: int, wheel_slots: int) -> list[tuple[list[dict], str | None]]:
+    """Re-planning: people who already share a table stay one unit; late relatives join if they can."""
+    by_table: dict[str, list[dict]] = defaultdict(list)
+    late: list[list[dict]] = []
+    for fam in families:
+        for g in fam:
+            if g["id"] in seated:
+                by_table[seated[g["id"]]].append(g)
+        if new := [g for g in fam if g["id"] not in seated]:
+            late.append(new)
+    parts = sorted(by_table.values(), key=len, reverse=True)
+    stuck = any(g["id"] in pinned for p in parts for g in p)
+    if late and not stuck:
+        # Nobody has sat down yet: keep the family whole when one table can take it.
+        joined = _split([parts[0] + [g for new in late for g in new]], table_size, wheel_slots)
+        if len(joined) == 1:
+            parts, late = [joined[0], *parts[1:]], []
+    tables = [spot.get(t) for t in by_table]
+    near = all(a and tables[0] and dist(*tables[0], *a) <= NEIGHBOUR_M for a in tables)
+    link = gid if near and not stuck and len(parts) + len(late) > 1 else None
+    if late:
+        parts += _split(late, table_size, wheel_slots)      # linked next door, or drawn there if `stuck`
+    return [(p, link) for p in parts]
+
+
 def build_units(guests: list[dict], rules: list[dict], event: dict | None = None, *,
-                pinned: dict[str, str] | None = None) -> list[Unit]:
-    """Guests + rules -> units. `event` gives the table size and the meaning of "after_dinner"."""
+                pinned: dict[str, str] | None = None, seated: dict[str, str] | None = None) -> list[Unit]:
+    """Guests + rules -> units. `event` gives the table size and the meaning of "after_dinner".
+
+    seated: guestId -> table in the previous plan, when re-planning.
+    """
     by_id = {g["id"]: g for g in guests}
     tables = [t for t in ((event or {}).get("venue") or {}).get("tables", []) if not t.get("buffer")]
     table_size = max((t["seats"] for t in tables), default=10)
     wheel_slots = max((t.get("wheelchairSlots", 0) for t in tables), default=1)
     pinned = {g: t for g, t in (pinned or {}).items() if g in by_id}
+    spot = {t["id"]: (t["x"], t["y"]) for t in ((event or {}).get("venue") or {}).get("tables", [])}
 
     families: dict[str, list[dict]] = defaultdict(list)
     for g in guests:
@@ -220,6 +253,9 @@ def build_units(guests: list[dict], rules: list[dict], event: dict | None = None
         rest = [fam for fam in rest if fam]
         pieces += [([by_id[g]], None) for g in sorted(out_ids)]
         if not rest:
+            continue
+        if seated and any(g["id"] in seated for fam in rest for g in fam):
+            pieces += _as_seated(rest, gid, seated, pinned, spot, table_size, wheel_slots)
             continue
         parts = _split(rest, table_size, wheel_slots)
         # The link is per group, so pieces of one family stay close to each other.

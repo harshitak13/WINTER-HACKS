@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from ortools.sat.python import cp_model
 
@@ -11,6 +11,10 @@ from kb.geometry import dist, feature_distance, feature_name, nearest_feature
 from solver.model import SeatingError, build_model, seat_shortage
 from solver.nobody_alone import count_alone
 from solver.objective import EARLY_LEAVER, MAIN_HOUR, SCALE, add_objective, hour_scores, unit_hour
+from solver.replan import add_min_moves
+from solver.sight_singles import (
+    add_out_of_sight, add_singles_mix, feuds_separated, sight_pairs, visible_tables,
+)
 from solver.units import Unit, build_units, cold_prio, is_elderly, quiet_need, shared_trait, smoke_sensitive
 
 SMOKE_NEAR_M = 15.0
@@ -18,9 +22,13 @@ MAX_REASONS = 3
 
 
 def _run(event, units, rules, scores, prev_plan, fixed, time_limit, workers, *, relaxed, extra):
-    """One solver run -> (assign, extra chairs, objective) or None when no plan was found."""
+    """One solver run -> (assign, objective) or None when no plan was found."""
     model, v = build_model(event, units, rules, scores, prev_plan, fixed, relaxed=relaxed, extra_chairs=extra)
-    add_objective(model, v, units, v.tables, scores, event["venue"], rules, relaxed=relaxed)
+    venue = event["venue"]
+    terms = add_out_of_sight(model, v, rules, venue, relaxed=relaxed) + add_singles_mix(model, v, venue, relaxed=relaxed)
+    if prev_plan:
+        terms += add_min_moves(model, v, units, prev_plan.get("assign") or {}, fixed)
+    add_objective(model, v, units, v.tables, scores, venue, rules, relaxed=relaxed, extra_terms=terms)
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(1.0, time_limit)
     solver.parameters.num_search_workers = workers
@@ -29,8 +37,7 @@ def _run(event, units, rules, scores, prev_plan, fixed, time_limit, workers, *, 
         return None
     assign = {g: t for (uid, t), var in v.x.items() if solver.Value(var)
               for u in (by_id(units)[uid],) for g in u.guestIds}
-    chairs = {t: n for t, var in v.extra.items() if (n := solver.Value(var))}
-    return assign, chairs, solver.ObjectiveValue() / SCALE
+    return assign, solver.ObjectiveValue() / SCALE
 
 
 def by_id(units: list[Unit]) -> dict[str, Unit]:
@@ -53,12 +60,15 @@ def solve(event: dict, guests: list[dict], rules: list[dict], scores_by_hour: di
     fixed = {g: t for g, t in (fixed or {}).items() if t in table_ids}
     pins = {g: r["tableId"] for r in rules if r["kind"] == "fixed_table" and r.get("hard", True)
             and r.get("tableId") in table_ids for g in r["guests"]} | fixed
-    units = build_units(guests, rules, event, pinned=pins)
+    prev = (prev_plan or {}).get("assign") or {}
+    units = build_units(guests, rules, event, pinned=pins, seated=prev)
 
     # More guests than chairs: allow just enough extra chairs per table, and say so.
     usable = [t for t in venue["tables"] if not t.get("buffer")]
     short = seat_shortage(event, len(guests), sum(u.singles for u in units))
     extra = -(-short // max(1, sum(not t.get("singles") for t in usable)))
+    if short and prev:
+        extra += 1      # on a full floor, one more chair saves several people from moving
 
     # The full model gets most of the time; the fallback only runs if it found nothing.
     result, relaxed = _run(event, units, rules, scores_by_hour, prev_plan, fixed, time_limit, workers,
@@ -69,15 +79,14 @@ def solve(event: dict, guests: list[dict], rules: list[dict], scores_by_hour: di
                       relaxed=True, extra=extra + 1)
     if result is None:
         raise SeatingError(_why_impossible(event, guests, short))
-    assign, chairs, objective = result
+    assign, objective = result
+    load = Counter(assign.values())
+    chairs = {t["id"]: load[t["id"]] - t["seats"] for t in venue["tables"] if load[t["id"]] > t["seats"]}
 
-    prev = (prev_plan or {}).get("assign") or {}
     metrics = {
         "knowsNobody": count_alone(assign, units),
         "warmSeatsToPriorityPct": _warm_pct(assign, guests, usable, scores_by_hour),
-        "feudsSeparated": sum(1 for r in rules if r["kind"] == "apart"
-                              and all(g in assign for g in r["guests"])
-                              and len({assign[g] for g in r["guests"]}) == len(r["guests"])),
+        "feudsSeparated": feuds_separated(rules, assign, venue),
         "solveSeconds": round(time.monotonic() - started, 1),
         "objective": round(objective, 1),
     }
@@ -88,7 +97,7 @@ def solve(event: dict, guests: list[dict], rules: list[dict], scores_by_hour: di
         "assign": assign,
         "moved": sorted(g for g, t in assign.items() if prev.get(g) and prev[g] != t),
         "metrics": metrics,
-        "reasons": build_reasons(event, units, assign, scores_by_hour),
+        "reasons": build_reasons(event, units, assign, scores_by_hour, rules),
         "extraChairs": chairs,
     }
 
@@ -123,7 +132,8 @@ def _clock(hour: float) -> str:
     return f"{h % 12 or 12}:{m:02d}"
 
 
-def build_reasons(event: dict, units: list[Unit], assign: dict[str, str], scores: dict) -> dict[str, list[str]]:
+def build_reasons(event: dict, units: list[Unit], assign: dict[str, str], scores: dict,
+                  rules: list[dict] = ()) -> dict[str, list[str]]:
     venue = event["venue"]
     tables = {t["id"]: t for t in venue["tables"]}
     usable = [t for t in venue["tables"] if not t.get("buffer")]
@@ -136,6 +146,9 @@ def build_reasons(event: dict, units: list[Unit], assign: dict[str, str], scores
         if u.same_family_group:
             groups[u.same_family_group] |= {assign[g] for g in u.guestIds}
     smokers = [f for f in venue.get("features", []) if f["type"] in ("angithi", "bonfire") or f.get("kind") == "coal"]
+    sees = visible_tables(venue)
+    hidden = {g for pair in sight_pairs(rules) if all(p in assign for p in pair)
+              and assign[pair[1]] not in sees[assign[pair[0]]] for g in pair}
     out = {}
     for u in units:
         t = tables[assign[u.guestIds[0]]]
@@ -151,7 +164,8 @@ def build_reasons(event: dict, units: list[Unit], assign: dict[str, str], scores
         for g in u.guests:
             needs, r = set(g.get("needs") or []), []
             if t.get("singles"):
-                r.append("at the singles table you opted in to")
+                _, floor_d = nearest_feature(x, y, venue, ["dance_floor"])
+                r.append("singles table near the dance floor" if floor_d <= 10 else "at the singles table you opted in to")
             if "wheelchair" in needs and t.get("wheelchairSlots"):
                 r.append("warm table with wheelchair space" if warm else "table with wheelchair space")
             elif warm and cold_prio(g) >= 2:
@@ -161,6 +175,8 @@ def build_reasons(event: dict, units: list[Unit], assign: dict[str, str], scores
             if quiet_need(g) and quiet:
                 r.append("one of the quietest tables")
             r += _company(g, seated[tid])
+            if g["id"] in hidden:
+                r.append("out of sight of a feuding relative")      # for the coordinator; B never shows it to guests
             if u.leaveHour <= EARLY_LEAVER and gate and gate_d <= 15:
                 r.append(f"near {feature_name(gate)} for your {_clock(u.leaveHour)} exit")
             elif u.staysForPheras and mandap_d <= 15:

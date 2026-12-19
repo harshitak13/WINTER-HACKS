@@ -11,7 +11,7 @@ from solver.units import Unit
 SCALE = 100
 W_WARM, W_QUIET, W_SMOKE = 10, 8, 15
 W_EXIT, W_MANDAP, W_WASHROOM, W_DIET = 4, 4, 3, 2
-W_EXTRA_CHAIR, W_VIP_TABLE, W_SINGLES_TABLE = 20, 6, 6
+W_EXTRA_CHAIR, W_VIP_TABLE, W_SINGLES_TABLE = 20, 6, 10
 EARLY_LEAVER = 22.5
 MAIN_HOUR = 22
 
@@ -40,7 +40,8 @@ def _distances(tables: list[dict], features: list[dict]) -> dict[str, float] | N
 
 
 def add_objective(model, v: Vars, units: list[Unit], tables: list[dict], scores: dict,
-                  venue: dict, rules: list[dict], *, relaxed: bool = False) -> None:
+                  venue: dict, rules: list[dict], *, relaxed: bool = False, extra_terms: list = ()) -> None:
+    """`extra_terms`: (weight, var) pairs from other modules, e.g. re-planning."""
     feats = venue.get("features", [])
     by_feature = {f["id"]: f for f in feats}
 
@@ -96,6 +97,7 @@ def add_objective(model, v: Vars, units: list[Unit], tables: list[dict], scores:
 
     terms += [(-W_EXTRA_CHAIR, e) for e in v.extra.values()]
     terms += [(-w, p) for w, p in v.penalties]
+    terms += list(extra_terms)
     if not relaxed:
         terms += add_nobody_alone(model, v)
         terms += _soft_pairs(model, v, rules)
