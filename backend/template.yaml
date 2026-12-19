@@ -490,6 +490,38 @@ Resources:
         - LambdaInvokePolicy:
             FunctionName: !Ref FinalizeFunction
 
+  FixesApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/fixes_api/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Environment:
+        Variables:
+          REPLAN_SM_ARN: !Ref ReplanStateMachine
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt ReplanStateMachine.Name
+        - Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: "*"
+      Events:
+        Alerts:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/alerts" }
+        ApplyFix:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/alerts/{tableId}/apply" }
+        AcceptOffer:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/offers/{o}/accept", Auth: { Authorizer: NONE } }
+        ReplySwap:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/swaps/{s}/reply", Auth: { Authorizer: NONE } }
+
   # ===== D (live night) =====
   # Person D: add ONLY your resources below this line (GuestPageFunction, CheckinFunction,
   # HoldsFunction, FeedbackFunction, AlertsFunction, SeatHoldStateMachine, …).

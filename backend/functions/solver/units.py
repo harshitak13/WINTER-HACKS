@@ -16,8 +16,8 @@ from itertools import combinations
 
 from kb.geometry import dist
 from kb.models import leaving_to_hour
+from kb.seating.facts import NEIGHBOUR_M, cold_prio, is_elderly, is_kid, quiet_need, smoke_sensitive
 
-NEIGHBOUR_M = 6.0       # "the next table"
 HOME_CITY = "jaipur"
 NO_WORK = {"", "student", "retired", "homemaker", "none"}
 
@@ -46,31 +46,6 @@ class Unit:
 
 
 # ---------- per-guest facts ----------
-def cold_prio(g: dict) -> float:
-    age, needs = g.get("age") or 0, set(g.get("needs") or [])
-    if age >= 70 or needs & {"infant", "pregnant", "elderly_frail"}:
-        return 3
-    return 2 if age >= 60 else 0.5
-
-
-def quiet_need(g: dict) -> int:
-    return int((g.get("age") or 0) >= 70 or bool(set(g.get("needs") or []) & {"hearing", "infant"}))
-
-
-def smoke_sensitive(g: dict) -> int:
-    return int(bool(set(g.get("needs") or []) & {"asthma", "infant", "pregnant"}))
-
-
-def is_elderly(g: dict) -> bool:
-    return (g.get("age") or 0) >= 65 or "elderly_frail" in (g.get("needs") or [])
-
-
-def is_kid(g: dict) -> bool:
-    # Age can be missing on a hand-typed guest; only a known age makes someone a kid.
-    age = g.get("age")
-    return (age is not None and age <= 12) or "infant" in (g.get("needs") or [])
-
-
 def _leave_hour(g: dict, event: dict | None) -> float:
     try:
         return leaving_to_hour(g.get("leaving") or "all_night", event or {})
@@ -184,8 +159,10 @@ def _as_seated(families: list[list[dict]], gid: str, seated: dict[str, str], pin
                 by_table[seated[g["id"]]].append(g)
         if new := [g for g in fam if g["id"] not in seated]:
             late.append(new)
-    parts = sorted(by_table.values(), key=len, reverse=True)
-    stuck = any(g["id"] in pinned for p in parts for g in p)
+    stuck = any(g["id"] in pinned for p in by_table.values() for g in p)
+    # Someone may have asked for a wheelchair space tonight: then one table can be too few.
+    parts = [piece for p in by_table.values() for piece in ([p] if stuck else _split([p], table_size, wheel_slots))]
+    parts.sort(key=len, reverse=True)
     if late and not stuck:
         # Nobody has sat down yet: keep the family whole when one table can take it.
         joined = _split([parts[0] + [g for new in late for g in new]], table_size, wheel_slots)

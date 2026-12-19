@@ -59,10 +59,12 @@ def seat_shortage(event: dict, guests: int, singles: int) -> int:
 
 def build_model(event: dict, units: list[Unit], rules: list[dict], scores_by_hour: dict,
                 prev_plan: dict | None = None, fixed: dict | None = None, *,
-                relaxed: bool = False, extra_chairs: int = 0) -> tuple[cp_model.CpModel, Vars]:
+                relaxed: bool = False, extra_chairs: int = 0,
+                barred: dict[str, set[str]] | None = None) -> tuple[cp_model.CpModel, Vars]:
     """`scores_by_hour` is unused here (the hard rules are weather-free); it keeps the contract signature.
 
     extra_chairs: at most this many chairs may be added to a table, each at a cost.
+    barred: guestId -> tables this guest must not get.
     """
     venue = event["venue"]
     tables = venue["tables"]
@@ -88,6 +90,8 @@ def build_model(event: dict, units: list[Unit], rules: list[dict], scores_by_hou
             tid = t["id"]
             if u.id in pins:
                 ok = tid == pins[u.id]
+            elif barred and any(tid in barred.get(g, ()) for g in u.guestIds):
+                ok = False
             elif t.get("buffer"):
                 ok = False                                              # (2) backup tables stay empty
             elif t.get("singles") and not (u.singles and open_singles):
