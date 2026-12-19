@@ -1,0 +1,5 @@
+# The only image built from this folder is the solver: send just what its Dockerfile copies.
+*
+!functions/solver
+!layers/common/kb
+**/__pycache__
