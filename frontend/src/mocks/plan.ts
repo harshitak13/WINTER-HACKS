@@ -3,7 +3,7 @@
 import sample from "@data/sample_event.json";
 import { registerMock, resolveMock } from "./index";
 import type { SeatingPlan } from "@/api/plan";
-import type { Guest, Venue } from "@/types";
+import type { Alert, Guest, Venue } from "@/types";
 
 interface Ctx {
   params: Record<string, string>;
@@ -106,3 +106,43 @@ registerMock("POST", "/events/{e}/rsvp", async ({ params, body }: Ctx) => {
   await resolveMock("POST", `/events/${params.e}/guests:bulk`, body);
   return start("replan");
 });
+
+// ---------- alerts, offers, swaps ----------
+const alerts: Alert[] = [{
+  tableId: "T14", counts: { cold: 4, loud: 0, access: 0 }, status: "open", updatedAt: new Date().toISOString(),
+  fixes: [
+    {
+      id: "shawls-T14", kind: "shawls", text: "Send 6 shawls to T14", textHi: "T14 पर 6 शॉल भेजें",
+      params: { count: 6 }, effort: 1, needsConsent: false,
+    },
+    {
+      id: "heater_move-H4-0--2", kind: "heater_move", text: "Move Heater H4 2 m up on the plan: T14 +1.8°C",
+      textHi: "हीटर H4 को नक्शे में 2 मीटर ऊपर खिसकाएं: T14 +1.8°C",
+      params: { featureId: "H4", dx: 0, dy: -2, gainC: 1.8 }, effort: 2, needsConsent: false,
+    },
+    {
+      id: "swap-g268-g092", kind: "swap", text: "Swap an elder at T14 with a younger guest at warmer T23 (asks them first)",
+      textHi: "T14 के बुज़ुर्ग को ज़्यादा गर्म T23 पर बदलें (पहले पूछेंगे)",
+      params: { a: "g268", b: "g092", fromTable: "T14", toTable: "T23" }, effort: 3, needsConsent: true,
+    },
+  ],
+}];
+
+registerMock("GET", "/events/{e}/alerts", () => ({ alerts }));
+
+registerMock("POST", "/events/{e}/alerts/{tableId}/apply", ({ params, body }: Ctx) => {
+  const alert = alerts.find((a) => a.tableId === params.tableId);
+  const fix = alert?.fixes.find((f) => f.id === (body as { fixId: string }).fixId);
+  if (!alert || !fix) throw new Error("this suggestion has changed, pick one from the updated list");
+  if (fix.kind === "swap") {
+    return { ok: true, swap: { id: "smock0001", ...fix.params, state: "pending", createdAt: new Date().toISOString() } };
+  }
+  alert.status = "resolved";
+  return { ok: true };
+});
+
+registerMock("POST", "/offers/{o}/accept", () => ({ ok: true, tableId: "T21" }));
+
+registerMock("POST", "/swaps/{s}/reply", ({ body }: Ctx) => ({
+  state: (body as { yes: boolean }).yes ? "accepted" : "declined",
+}));

@@ -1,6 +1,6 @@
 """Solve step of the PlanSeating and Replan state machines (Person C). Not an HTTP function.
 
-{eventId, planVersion, mode, reason?} -> {eventId, planVersion, explainGuestIds}
+{eventId, planVersion, mode, reason?, moveGuest?} -> {eventId, planVersion, explainGuestIds}
 
 Saves the plan, then copies each guest's table onto the guest. If anything fails the plan
 is saved as "failed" with the reason, and the error is raised so the state machine stops.
@@ -26,7 +26,7 @@ MAX_EXPLAIN = 200
 def lambda_handler(event, context=None):
     e, version, mode = event["eventId"], int(event["planVersion"]), event.get("mode") or "full"
     try:
-        return _plan(e, version, mode)
+        return _plan(e, version, mode, event.get("moveGuest"))
     except Exception as exc:
         print(json.dumps({"level": "error", "msg": "solve failed", "eventId": e, "planVersion": version,
                           "error": str(exc)[:500]}))
@@ -35,7 +35,7 @@ def lambda_handler(event, context=None):
         raise
 
 
-def _plan(e: str, version: int, mode: str) -> dict:
+def _plan(e: str, version: int, mode: str, move: dict | None = None) -> dict:
     ev = db.get_event(e)
     if ev is None:
         raise ValueError(f"event {e} not found")
@@ -52,9 +52,19 @@ def _plan(e: str, version: int, mode: str) -> dict:
                 if g.get("status") == "arrived" or g.get("vipLock"):
                     fixed[g["id"]] = g["tableId"]
 
+    barred = {}
+    if move:
+        # A fix asked for another table: this guest, with the family at their table, may move even after arriving.
+        who = next((g for g in guests if g["id"] == move["guestId"]), None)
+        for g in guests if who else []:
+            if g["familyId"] == who["familyId"] and g.get("tableId") == who.get("tableId"):
+                fixed.pop(g["id"], None)
+                barred[g["id"]] = set(move.get("avoidTables") or [])
+
     result = solve(ev, guests, rules, load_scores(ev), prev_plan=prev, fixed=fixed,
                    time_limit=float(os.environ.get("SOLVE_SECONDS", "20")),
-                   workers=int(os.environ.get("SOLVER_WORKERS") or min(8, max(2, os.cpu_count() or 2))))
+                   workers=int(os.environ.get("SOLVER_WORKERS") or min(8, max(2, os.cpu_count() or 2))),
+                   barred=barred)
 
     # Someone who did not move keeps the explanation they already had.
     moved = set(result["moved"])

@@ -7,11 +7,7 @@
       "Resource": "arn:aws:states:::lambda:invoke",
       "Parameters": {
         "FunctionName": "${SolverFunctionArn}",
-        "Payload": {
-          "eventId.$": "$.eventId",
-          "planVersion.$": "$.planVersion",
-          "mode.$": "$.mode"
-        }
+        "Payload.$": "$"
       },
       "Retry": [
         {

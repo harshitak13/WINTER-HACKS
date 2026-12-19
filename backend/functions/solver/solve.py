@@ -21,9 +21,10 @@ SMOKE_NEAR_M = 15.0
 MAX_REASONS = 3
 
 
-def _run(event, units, rules, scores, prev_plan, fixed, time_limit, workers, *, relaxed, extra):
+def _run(event, units, rules, scores, prev_plan, fixed, time_limit, workers, *, relaxed, extra, barred):
     """One solver run -> (assign, objective) or None when no plan was found."""
-    model, v = build_model(event, units, rules, scores, prev_plan, fixed, relaxed=relaxed, extra_chairs=extra)
+    model, v = build_model(event, units, rules, scores, prev_plan, fixed, relaxed=relaxed, extra_chairs=extra,
+                           barred=barred)
     venue = event["venue"]
     terms = add_out_of_sight(model, v, rules, venue, relaxed=relaxed) + add_singles_mix(model, v, venue, relaxed=relaxed)
     if prev_plan:
@@ -46,7 +47,7 @@ def by_id(units: list[Unit]) -> dict[str, Unit]:
 
 def solve(event: dict, guests: list[dict], rules: list[dict], scores_by_hour: dict,
           prev_plan: dict | None = None, fixed: dict[str, str] | None = None,
-          time_limit: float = 20, workers: int = 8) -> dict:
+          time_limit: float = 20, workers: int = 8, barred: dict[str, set[str]] | None = None) -> dict:
     """Seat everyone. Returns a Plan without `version`.
 
     One field goes beyond the contract: `extraChairs` {tableId: n}. It is empty unless there
@@ -72,11 +73,11 @@ def solve(event: dict, guests: list[dict], rules: list[dict], scores_by_hour: di
 
     # The full model gets most of the time; the fallback only runs if it found nothing.
     result, relaxed = _run(event, units, rules, scores_by_hour, prev_plan, fixed, time_limit, workers,
-                           relaxed=False, extra=extra), False
+                           relaxed=False, extra=extra, barred=barred), False
     if result is None:
         relaxed = True
         result = _run(event, units, rules, scores_by_hour, prev_plan, fixed, time_limit / 2, workers,
-                      relaxed=True, extra=extra + 1)
+                      relaxed=True, extra=extra + 1, barred=barred)
     if result is None:
         raise SeatingError(_why_impossible(event, guests, short))
     assign, objective = result

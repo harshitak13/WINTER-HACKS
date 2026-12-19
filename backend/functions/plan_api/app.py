@@ -13,51 +13,15 @@ from __future__ import annotations
 import json
 import os
 import re
-import time
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from kb import clients, db
 from kb.http import HttpError, body, handler, path, query, require_owner
 from kb.models import age_band, hhmm_to_hour, new_token
+from kb.seating.live import IST, check_idle, start_plan
 
-IST = ZoneInfo("Asia/Kolkata")
 NEEDS = {"wheelchair", "asthma", "pregnant", "infant", "hearing", "elderly_frail", "diet_jain", "diet_kids"}
 MAX_LATE_GUESTS = 50
-SOLVING_FOR_AT_MOST = 180       # seconds; after this a "solving" plan is considered dead
-
-
-# ---------- starting a plan ----------
-def _check_idle(e: str) -> None:
-    """Two solves at once would fight over the same guests."""
-    plan = db.get_plan(e)
-    if plan and plan.get("status") == "solving":
-        age = datetime.now(IST) - datetime.fromisoformat(plan["createdAt"])
-        if age.total_seconds() < SOLVING_FOR_AT_MOST:
-            raise HttpError(409, "a plan is already being made, try again in a minute")
-
-
-def start_plan(e: str, mode: str, reason: str | None = None) -> dict:
-    version = db.next_plan_version(e)
-    placeholder = {
-        "version": version, "status": "solving", "mode": mode, "relaxed": False, "assign": {}, "moved": [],
-        "metrics": {"knowsNobody": 0, "warmSeatsToPriorityPct": 0, "feudsSeparated": 0, "solveSeconds": 0,
-                    "objective": 0},
-        "reasons": {}, "explanations": {}, "createdAt": datetime.now(IST).isoformat(timespec="seconds"),
-    }
-    db.put_plan(e, placeholder)
-    payload = {"eventId": e, "planVersion": version, "mode": mode}
-    if reason:
-        payload["reason"] = reason
-    try:
-        arn = clients.sfn().start_execution(
-            stateMachineArn=os.environ["PLAN_SM_ARN" if mode == "full" else "REPLAN_SM_ARN"],
-            name=f"{e}-v{version}-{int(time.time())}", input=json.dumps(payload))["executionArn"]
-    except Exception:
-        db.put_plan(e, {**placeholder, "status": "failed", "error": "could not start planning"})
-        raise
-    print(json.dumps({"msg": "plan started", "eventId": e, "planVersion": version, "mode": mode, "reason": reason}))
-    return {"executionArn": arn, "planVersion": version}
 
 
 # ---------- late guests ----------
@@ -124,7 +88,7 @@ def rsvp(event, e: str) -> dict:
     if not isinstance(partials, list) or not 1 <= len(partials) <= MAX_LATE_GUESTS:
         raise HttpError(400, f"guests must be a list of 1 to {MAX_LATE_GUESTS}")
     guests = fill_defaults(e, partials, db.list_guests(e))
-    _check_idle(e)      # before saving, so a refused request adds nobody
+    check_idle(e)      # before saving, so a refused request adds nobody
     db.put_guests(guests)
     return start_plan(e, "replan", "late RSVP")
 
@@ -150,10 +114,10 @@ def lambda_handler(event, context):
     if route == "POST /events/{e}/rsvp":
         return rsvp(event, e)
     if route == "POST /events/{e}/solve":
-        _check_idle(e)
+        check_idle(e)
         return start_plan(e, "full")
     if route == "POST /events/{e}/replan":
-        _check_idle(e)
+        check_idle(e)
         return start_plan(e, "replan", str(body(event).get("reason") or "manual")[:200])
     raise HttpError(404, "not found")
 
