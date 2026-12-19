@@ -385,6 +385,111 @@ Resources:
   # Person C: add ONLY your resources below this line (SolverFunction container,
   # PlanApiFunction, FixesApiFunction, PlanSeatingStateMachine, ReplanStateMachine, …).
 
+  # Container image (OR-Tools is too big for a zip). Image functions cannot use layers,
+  # so the Dockerfile copies kb in. Needs `sam deploy --resolve-image-repos`.
+  SolverFunction:
+    Type: AWS::Serverless::Function
+    IgnoreGlobals: [Runtime]     # an image brings its own; SAM refuses both
+    Metadata:
+      DockerContext: .
+      Dockerfile: functions/solver/Dockerfile
+      DockerTag: python3.12-v1
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      # Memory buys CPU: 3008 MB (~1.7 vCPU) is the most a new AWS account may use.
+      MemorySize: 3008
+      Timeout: 120
+      Environment:
+        Variables:
+          SOLVE_SECONDS: "20"
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+
+  PlanApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/plan_api/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Environment:
+        Variables:
+          PLAN_SM_ARN: !Ref PlanSeatingStateMachine
+          REPLAN_SM_ARN: !Ref ReplanStateMachine
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt PlanSeatingStateMachine.Name
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt ReplanStateMachine.Name
+      Events:
+        Solve:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/solve" }
+        GetPlan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/plan" }
+        Rsvp:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/rsvp" }
+        Replan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/replan" }
+
+  # Last step of both state machines: publishes PlanReady (D listens), or marks the plan failed.
+  FinalizeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/plan_api/
+      Handler: app.finalize_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action: events:PutEvents
+              Resource: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:event-bus/default"
+
+  PlanSeatingStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachines/plan_seating.asl.json
+      DefinitionSubstitutions:
+        ScoresComputeFunctionArn: !GetAtt ScoresComputeFunction.Arn
+        SolverFunctionArn: !GetAtt SolverFunction.Arn
+        ExplainFunctionArn: !GetAtt ExplainFunction.Arn
+        FinalizeFunctionArn: !GetAtt FinalizeFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ScoresComputeFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolverFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ExplainFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref FinalizeFunction
+
+  ReplanStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachines/replan.asl.json
+      DefinitionSubstitutions:
+        SolverFunctionArn: !GetAtt SolverFunction.Arn
+        ExplainFunctionArn: !GetAtt ExplainFunction.Arn
+        FinalizeFunctionArn: !GetAtt FinalizeFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolverFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ExplainFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref FinalizeFunction
+
   # ===== D (live night) =====
   # Person D: add ONLY your resources below this line (GuestPageFunction, CheckinFunction,
   # HoldsFunction, FeedbackFunction, AlertsFunction, SeatHoldStateMachine, …).
@@ -410,3 +515,8 @@ Outputs:
   ExplainFunctionArn:
     Description: For C's PlanSeating and Replan state machines (Explain step)
     Value: !GetAtt ExplainFunction.Arn
+  # C
+  PlanSeatingStateMachineArn:
+    Value: !Ref PlanSeatingStateMachine
+  ReplanStateMachineArn:
+    Value: !Ref ReplanStateMachine
