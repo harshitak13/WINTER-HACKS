@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-cream font-sans text-gray-900 antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
+
+  /* Devanagari needs a little more room than Latin text set at the same size. */
+  :lang(hi) {
+    @apply font-hindi;
+    line-height: 1.6;
+  }
+
+  /* Telugu letters are taller still, with marks above and below the line. */
+  :lang(te) {
+    @apply font-telugu;
+    line-height: 1.7;
+  }
+
+  /* Headings keep Poppins for Latin text; the Indian scripts fall through to Noto. */
+  :lang(hi) :is(h1, h2, h3, h4, .font-display),
+  :lang(te) :is(h1, h2, h3, h4, .font-display) {
+    font-family: theme("fontFamily.display");
+    line-height: 1.35;
+  }
+
+  /* One focus ring everywhere, only for keyboard users. */
+  :focus-visible {
+    outline: 3px solid theme("colors.marigold.DEFAULT");
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  button,
+  [role="button"],
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  /* A ring that grows and fades around something that needs attention:
+     alert tables, a guest's own table on the mini-map, guests who were moved. */
+  .pulse-ring {
+    position: relative;
+  }
+
+  .pulse-ring::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 3px solid currentColor;
+    pointer-events: none;
+    @apply animate-pulse-ring;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* "Print QR cards": while printing, the page is only the sheet of table cards, 2 x 3 per A4 page. */
+.qr-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  body.printing-qr {
+    background: #fff !important;
+  }
+
+  body.printing-qr > *:not(.qr-print-sheet) {
+    display: none !important;
+  }
+
+  body.printing-qr > .qr-print-sheet {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6mm;
+  }
+
+  .qr-print-sheet .qr-card {
+    height: 87mm;
+    break-inside: avoid;
+    box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
