@@ -526,6 +526,219 @@ Resources:
   # Person D: add ONLY your resources below this line (GuestPageFunction, CheckinFunction,
   # HoldsFunction, FeedbackFunction, AlertsFunction, SeatHoldStateMachine, …).
 
+  GuestPageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/guest_page/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+      Events:
+        GetGuestView:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/g/{token}", Auth: { Authorizer: NONE } }
+        PatchGuestSelf:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: PATCH, Path: "/g/{token}", Auth: { Authorizer: NONE } }
+
+  CheckinFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/checkin/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action: states:SendTaskSuccess
+              Resource: "*"
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: "*"
+      Events:
+        Checkin:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /checkin, Auth: { Authorizer: NONE } }
+        ListCheckins:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/checkins" }
+        SimulateCheckins:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/checkins:simulate" }
+
+  # --- seat holds: PlanReady -> one Scheduler schedule per guest -> HoldCheck -> SeatHold workflow ---
+  HoldScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub "kb-holds-${AWS::StackName}"
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeHoldCheck
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt HoldCheckFunction.Arn
+
+  ScheduleHoldsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/holds/
+      Handler: schedule.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 300
+      Environment:
+        Variables:
+          SCHEDULER_ROLE_ARN: !GetAtt SchedulerRole.Arn
+          HOLD_CHECK_ARN: !GetAtt HoldCheckFunction.Arn
+          SCHEDULE_GROUP: !Ref HoldScheduleGroup
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - scheduler:CreateSchedule
+                - scheduler:UpdateSchedule
+                - scheduler:DeleteSchedule
+              Resource: !Sub "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${HoldScheduleGroup}/*"
+            - Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt SchedulerRole.Arn
+      Events:
+        PlanReady:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source: ["kb.plan"]
+              detail-type: ["PlanReady"]
+
+  HoldCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/holds/
+      Handler: hold_check.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Environment:
+        Variables:
+          SEATHOLD_SM_ARN: !Ref SeatHoldStateMachine
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt SeatHoldStateMachine.Name
+
+  HoldStepsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/holds/
+      Handler: steps.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: "*"
+            # "ask" answers for a guest who checked in between two steps.
+            - Effect: Allow
+              Action: states:SendTaskSuccess
+              Resource: "*"
+
+  HoldApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/holds/
+      Handler: api.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Environment:
+        Variables:
+          SEATHOLD_SM_ARN: !Ref SeatHoldStateMachine
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt SeatHoldStateMachine.Name
+        - Statement:
+            - Effect: Allow
+              Action: states:SendTaskSuccess
+              Resource: "*"
+      Events:
+        HoldReply:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/hold/{token}/reply", Auth: { Authorizer: NONE } }
+        ListHolds:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{e}/holds" }
+        CheckNow:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/holds:check-now" }
+
+  SeatHoldStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachines/seat_hold.asl.json
+      DefinitionSubstitutions:
+        HoldStepsFunctionArn: !GetAtt HoldStepsFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref HoldStepsFunction
+
+  # --- table QR feedback -> alerts ---
+  FeedbackFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/feedback/
+      Handler: app.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+      Events:
+        SendFeedback:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{e}/tables/{t}/feedback", Auth: { Authorizer: NONE } }
+
+  # Reads new FB# items from the table's stream and opens ALERT# items with C's suggested fixes.
+  AlertsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/feedback/
+      Handler: alerts.lambda_handler
+      Layers: [!Ref CommonLayer]
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DataTable
+      Events:
+        FeedbackStream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt DataTable.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 25
+            MaximumBatchingWindowInSeconds: 2
+            MaximumRetryAttempts: 2
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"eventName":["INSERT"],"dynamodb":{"Keys":{"SK":{"S":[{"prefix":"FB#"}]}}}}'
+
 Outputs:
   ApiUrl:
     Description: HTTP API base URL (VITE_API_URL)
@@ -552,3 +765,6 @@ Outputs:
     Value: !Ref PlanSeatingStateMachine
   ReplanStateMachineArn:
     Value: !Ref ReplanStateMachine
+  # D
+  SeatHoldStateMachineArn:
+    Value: !Ref SeatHoldStateMachine
