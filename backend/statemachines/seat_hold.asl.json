@@ -1,0 +1,301 @@
+{
+  "Comment": "SeatHold: ask a late guest if they are coming, keep the seat until their ETA (longer in fog), ask once more, then release it to the standby list",
+  "StartAt": "Inspect",
+  "States": {
+    "Inspect": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${HoldStepsFunctionArn}",
+        "Payload": {
+          "step": "inspect",
+          "eventId.$": "$.eventId",
+          "guestId.$": "$.guestId"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "TimeoutSeconds": 60,
+      "Next": "ArrivedOrVip",
+      "OutputPath": "$.Payload"
+    },
+    "ArrivedOrVip": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.arrived",
+          "BooleanEquals": true,
+          "Next": "Done"
+        },
+        {
+          "Variable": "$.locked",
+          "BooleanEquals": true,
+          "Next": "MarkLocked"
+        }
+      ],
+      "Default": "Ask"
+    },
+    "MarkLocked": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${HoldStepsFunctionArn}",
+        "Payload": {
+          "step": "locked",
+          "eventId.$": "$.eventId",
+          "guestId.$": "$.guestId"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "TimeoutSeconds": 60,
+      "ResultPath": null,
+      "Next": "Done",
+      "Comment": "VIP: the seat is never released"
+    },
+    "Ask": {
+      "Type": "Task",
+      "Comment": "Are you coming? Waits for the guest's reply (task token)",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${HoldStepsFunctionArn}",
+        "Payload": {
+          "step": "ask",
+          "eventId.$": "$.eventId",
+          "guestId.$": "$.guestId",
+          "attempt.$": "$.attempt",
+          "taskToken.$": "$$.Task.Token",
+          "executionArn.$": "$$.Execution.Id"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "TimeoutSecondsPath": "$.askTimeout",
+      "ResultPath": "$.reply",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.Timeout"
+          ],
+          "ResultPath": "$.timeout",
+          "Next": "AfterNoReply"
+        }
+      ],
+      "Next": "Replied"
+    },
+    "Replied": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.reply.arrived",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.reply.arrived",
+              "BooleanEquals": true
+            }
+          ],
+          "Next": "Done"
+        },
+        {
+          "And": [
+            {
+              "Variable": "$.reply.coming",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.reply.coming",
+              "BooleanEquals": false
+            }
+          ],
+          "Next": "Release"
+        }
+      ],
+      "Default": "ComputeWait"
+    },
+    "ComputeWait": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${HoldStepsFunctionArn}",
+        "Payload": {
+          "step": "compute_wait",
+          "eventId.$": "$.eventId",
+          "guestId.$": "$.guestId",
+          "reply.$": "$.reply"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "TimeoutSeconds": 60,
+      "ResultSelector": {
+        "waitSeconds.$": "$.Payload.waitSeconds",
+        "until.$": "$.Payload.until",
+        "fogExtended.$": "$.Payload.fogExtended"
+      },
+      "ResultPath": "$.wait",
+      "Next": "WaitForEta"
+    },
+    "WaitForEta": {
+      "Type": "Wait",
+      "SecondsPath": "$.wait.waitSeconds",
+      "Next": "CheckArrived"
+    },
+    "CheckArrived": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${HoldStepsFunctionArn}",
+        "Payload": {
+          "step": "check_arrived",
+          "eventId.$": "$.eventId",
+          "guestId.$": "$.guestId"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "TimeoutSeconds": 60,
+      "ResultSelector": {
+        "arrived.$": "$.Payload.arrived"
+      },
+      "ResultPath": "$.check",
+      "Next": "ArrivedInTime"
+    },
+    "ArrivedInTime": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.check.arrived",
+          "BooleanEquals": true,
+          "Next": "Done"
+        },
+        {
+          "Variable": "$.attempt",
+          "NumericEquals": 1,
+          "Next": "NextAttempt"
+        }
+      ],
+      "Default": "Release"
+    },
+    "AfterNoReply": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.attempt",
+          "NumericEquals": 1,
+          "Next": "NextAttempt"
+        }
+      ],
+      "Default": "Release"
+    },
+    "NextAttempt": {
+      "Type": "Pass",
+      "Comment": "Ask once more",
+      "Parameters": {
+        "eventId.$": "$.eventId",
+        "guestId.$": "$.guestId",
+        "familyId.$": "$.familyId",
+        "tableId.$": "$.tableId",
+        "locked.$": "$.locked",
+        "arrived.$": "$.arrived",
+        "askTimeout.$": "$.askTimeout",
+        "attempt.$": "States.MathAdd($.attempt, 1)"
+      },
+      "Next": "Ask"
+    },
+    "Release": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${HoldStepsFunctionArn}",
+        "Payload": {
+          "step": "release",
+          "eventId.$": "$.eventId",
+          "guestId.$": "$.guestId"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "TimeoutSeconds": 60,
+      "ResultSelector": {
+        "released.$": "$.Payload.released",
+        "tableId.$": "$.Payload.tableId",
+        "offerId.$": "$.Payload.offerId"
+      },
+      "ResultPath": "$.release",
+      "Comment": "Free the seat and offer it to the standby list",
+      "Next": "Done"
+    },
+    "Done": {
+      "Type": "Succeed"
+    }
+  }
+}
